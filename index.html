@@ -166,7 +166,7 @@
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
     <div class="brand"><div class="brand-mark">ช</div><div><b>Chạm Tiếng Thái</b><small>THAI LEARNING SPACE</small></div></div>
-    <div class="role-switch"><span>Không gian</span><div class="switcher"><button class="active" data-role="student">Sinh viên</button><button data-role="teacher">Giáo viên</button></div></div>
+    <div class="role-switch"><span>Không gian</span><p id="accountRoleLabel">Đang xác thực</p></div>
     <div class="nav-label">HỌC TẬP</div>
     <nav id="studentNav">
       <button class="nav-item active" data-page="home"><span>⌂</span>Tổng quan</button>
@@ -234,7 +234,7 @@ let role='student',page='home',vocabIndex=0,selectedMatch=null,matchDone=0,activ
 const students=[{name:'Nguyễn Minh Anh',code:'SV001',level:'Cơ bản',done:18,total:24,score:8.6,last:'Hôm nay',status:'Đang học',initial:'MA'},{name:'Trần Hoàng Nam',code:'SV002',level:'Cơ bản',done:10,total:24,score:7.2,last:'2 ngày trước',status:'Cần nhắc',initial:'HN'},{name:'Lê Thu Hà',code:'SV003',level:'Trung cấp',done:22,total:30,score:9.1,last:'Hôm nay',status:'Đang học',initial:'TH'},{name:'Phạm Gia Bảo',code:'SV004',level:'Cơ bản',done:6,total:24,score:6.4,last:'8 ngày trước',status:'Không hoạt động',initial:'GB'},{name:'Đỗ Khánh Linh',code:'SV005',level:'Nâng cao',done:27,total:30,score:8.9,last:'Hôm qua',status:'Đang học',initial:'KL'}];
 const vocab=[['สวัสดี','Xin chào','sà-wàt-dii','Chào hỏi'],['ขอบคุณ','Cảm ơn','khɔ̀ɔp-khun','Chào hỏi'],['ยินดีที่ได้รู้จัก','Rất vui được gặp','yin-dii thîi dâai rúu-jàk','Chào hỏi'],['สถานีรถไฟ','Ga tàu','sà-thǎa-nii rót-fai','Du lịch'],['ราคา','Giá cả','raa-khaa','Mua sắm'],['อร่อย','Ngon','à-rɔ̀i','Ăn uống']];
 function toast(msg){let t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),2400)}
-function setRole(r){if(r==='teacher'&&!window.chamAdmin)return;role=r;$('#studentNav').classList.toggle('hidden',r!=='student');$('#teacherNav').classList.toggle('hidden',r!=='teacher');$('#profileRole').textContent=r==='student'?'Sinh viên':'Giáo viên';$$('[data-role]').forEach(b=>b.classList.toggle('active',b.dataset.role===r));go(r==='student'?'home':'teacherHome')}
+function setRole(r){if(r==='teacher'&&!window.chamAdmin)return;if(window.chamAdmin&&r!=='teacher')return;role=r;$('#studentNav').classList.toggle('hidden',r!=='student');$('#teacherNav').classList.toggle('hidden',r!=='teacher');$('#profileRole').textContent=r==='student'?'Sinh viên':'Giáo viên';$$('[data-role]').forEach(b=>b.classList.toggle('active',b.dataset.role===r));go(r==='student'?'home':'teacherHome')}
 function go(p){if(['teacherHome','students','assignments','assessment','reports'].includes(p)&&!window.chamAdmin)return;page=p;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#pageTitle').textContent=({home:'Tổng quan',courses:'Lộ trình học',vocabulary:'Flashcards',practice:'Luyện tập',progress:'Tiến độ của tôi',teacherHome:'Tổng quan lớp học',students:'Quản lý sinh viên',assessment:'Đánh giá đầu vào',assignments:'Bài tập & chấm bài',reports:'Báo cáo nghiên cứu'})[p]||'Chi tiết';render();$('#sidebar').classList.remove('open')}
 function heading(title,desc,action=''){return `<div class="page-heading"><div><div class="eyebrow">CHẠM TIẾNG THÁI · ${role==='student'?'KHÔNG GIAN HỌC TẬP':'KHÔNG GIAN GIẢNG DẠY'}</div><h1>${title}</h1><p>${desc}</p></div>${action}</div>`}
 function stat(label,value,note,icon){return `<div class="stat-card"><div class="stat-top"><span>${label}</span><div class="stat-icon">${icon}</div></div><div class="stat-value">${value}</div><div class="stat-note">${note}</div></div>`}
@@ -282,9 +282,7 @@ $$('[data-role]').forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.ro
   let profileIsOpen = false;
 
   function getProfile() {
-    try {
-      return JSON.parse(localStorage.getItem('chamThaiStudentProfile') || '{}');
-    } catch (_) { return {}; }
+    return window.chamProfile || {};
   }
 
   function initials(name) {
@@ -295,7 +293,7 @@ $$('[data-role]').forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.ro
   }
 
   function applyProfile(profile) {
-    const name = profile.name || 'Nguyễn An';
+    const name = profile.name || window.chamEmail || 'Tài khoản';
     document.getElementById('topUserName').textContent = name;
     document.getElementById('sidebarUserName').textContent = name;
     document.getElementById('topAvatar').textContent = initials(name);
@@ -303,11 +301,11 @@ $$('[data-role]').forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.ro
   }
 
   function openProfile() {
-    if (profileIsOpen) return;
+    if (profileIsOpen && content.querySelector(".profile-page")) return;
     previousContent = content.innerHTML;
     previousTitle = document.getElementById('pageTitle').textContent;
     const profile = getProfile();
-    const name = profile.name || 'Nguyễn An';
+    const name = profile.name || '';
     const phone = profile.phone || '';
     const level = profile.level || 'basic';
 
@@ -320,7 +318,7 @@ $$('[data-role]').forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.ro
             <h1>Hồ sơ học viên</h1>
             <p>Chỉnh sửa thông tin cá nhân và lựa chọn điểm xuất phát học tiếng Thái.</p>
           </div>
-          <span class="profile-status">Hồ sơ trên thiết bị này</span>
+          <span class="profile-status">Hồ sơ tài khoản Supabase</span>
         </div>
         <div class="profile-page-grid">
           <section class="profile-panel">
@@ -330,7 +328,8 @@ $$('[data-role]').forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.ro
               <input id="${profileNameInputId}" type="text" maxlength="100" value="${escapeHtml(name)}" placeholder="Nhập họ và tên">
             </label>
             <label class="profile-field">
-              <span>Số điện thoại</span>
+              <span>Email đăng nhập</span><input readonly value="${escapeHtml(window.chamEmail || '')}">
+            </label><label class="profile-field"><span>Mã sinh viên</span><input id="studentCode" maxlength="100" value="${escapeHtml(profile.code || '')}"></label><label class="profile-field"><span>Tên lớp</span><input id="studentClass" maxlength="100" value="${escapeHtml(profile.className || '')}"></label><label class="profile-field"><span>Số điện thoại</span>
               <input id="studentProfilePhone" type="tel" maxlength="20" value="${escapeHtml(phone)}" placeholder="Nhập số điện thoại">
             </label>
             <label class="profile-field">
@@ -341,7 +340,7 @@ $$('[data-role]').forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.ro
                 <option value="advanced" ${level === 'advanced' ? 'selected' : ''}>Nâng cao</option>
               </select>
             </label>
-            <p class="profile-help">Thông tin được lưu trên trình duyệt hiện tại. Chưa đồng bộ giữa các thiết bị hoặc tài khoản khác nhau.</p>
+            <p class="profile-help">Thông tin hồ sơ được lưu theo tài khoản khi bạn bấm Lưu hồ sơ.</p>
             <div class="profile-actions">
               <button class="profile-action-btn primary" id="saveStudentProfile">Lưu hồ sơ</button>
               <button class="profile-action-btn" id="cancelStudentProfile">Hủy</button>
@@ -350,8 +349,8 @@ $$('[data-role]').forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.ro
           <section class="profile-panel">
             <h2>🔐 Đăng nhập và đồng bộ</h2>
             <p id="accountStatusText">Trạng thái: Đã đăng nhập Supabase.</p>
-            <div class="profile-notice">Khi kết nối Supabase, hồ sơ và tiến độ học tập mới có thể được lưu theo tài khoản và đồng bộ khi đăng nhập trên thiết bị khác.</div>
-            <p class="profile-help">Thông tin bổ sung trong hồ sơ hiện chỉ lưu trên thiết bị này.</p>
+            <div class="profile-notice">Hồ sơ được đồng bộ qua Supabase. Tiến độ học tập chưa được đồng bộ.</div>
+            <p class="profile-help">Số điện thoại và trình độ tự khai được lưu trong thông tin tài khoản; số điện thoại chưa được xác minh.</p>
           </section>
         </div>
       </section>`;
@@ -370,7 +369,7 @@ $$('[data-role]').forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.ro
     profileIsOpen = false;
   }
 
-  function saveProfile() {
+  async function saveProfile() {
     const name = document.getElementById(profileNameInputId).value.trim();
     const phone = document.getElementById('studentProfilePhone').value.trim();
     const level = document.getElementById('studentProfileLevel').value;
@@ -379,11 +378,11 @@ $$('[data-role]').forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.ro
       document.getElementById(profileNameInputId).focus();
       return;
     }
-    const profile = { name, phone, level };
-    localStorage.setItem('chamThaiStudentProfile', JSON.stringify(profile));
-    applyProfile(profile);
-    if (typeof window.toast === 'function') window.toast('Đã lưu hồ sơ trên thiết bị này.');
-    else alert('Đã lưu hồ sơ trên thiết bị này.');
+    const profile = { name, phone, level, code: document.getElementById('studentCode').value.trim(), className: document.getElementById('studentClass').value.trim() };
+    const btn = document.getElementById('saveStudentProfile'); btn.disabled = true;
+    try { await window.chamSaveProfile(profile); applyProfile(window.chamProfile); toast('Đã lưu hồ sơ trên Supabase.'); }
+    catch(e) { alert('Chưa lưu đầy đủ hồ sơ: '+e.message); }
+    finally { btn.disabled = false; }
   }
 
   function escapeHtml(value) {
@@ -500,7 +499,7 @@ $$('[data-role]').forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.ro
   });
   renderNotificationList();
 
-  applyProfile(getProfile());
+  window.chamApplyProfile = applyProfile;
 })();
 </script>
 
@@ -831,7 +830,8 @@ body .flashcard-stage {min-height:265px;}
 (async()=>{const el=id=>document.getElementById(id),msg=t=>el('authMessage').textContent=t; if(!window.supabase){msg('Không tải được Supabase. Hãy tải lại trang.');return;}const db=window.supabase.createClient('https://nfysykfbmpsooiumfzec.supabase.co','sb_publishable_CCUb5Es5HHJMuowy6JQm3w_OLmXDg9h');let mode='login',current=null;const redirect='https://chamtiengthai.github.io/';
 function change(m){mode=m;el('authTitle').textContent={login:'Đăng nhập',signup:'Đăng ký',reset:'Khôi phục mật khẩu',update:'Đặt mật khẩu mới'}[m];el('authSubmit').textContent=el('authTitle').textContent;el('authPassLabel').hidden=m==='reset';el('authPass').required=m!=='reset';el('authEmail').required=m!=='update';el('authEmail').hidden=m==='update';el('authToggle').textContent=m==='login'?'Tạo tài khoản':'Quay lại đăng nhập';msg('');}
 el('authToggle').onclick=()=>change(mode==='login'?'signup':'login');el('authReset').onclick=()=>change('reset');
-async function enter(session){if(!session)return;current=session.user;const {data,error}=await db.rpc('is_admin');window.chamAdmin=!error&&data===true; if(sessionStorage.getItem('chamLocalUser')!==current.id){sessionStorage.setItem('chamLocalUser',current.id);location.reload();return;}const result=await db.from('profiles').select('full_name').eq('id',current.id).maybeSingle();const name=result.data?.full_name||current.email;for(const id of ['topUserName','sidebarUserName'])el(id).textContent=name;document.body.classList.toggle('admin-account',window.chamAdmin);document.body.classList.add('authenticated');setRole(window.chamAdmin?'teacher':'student');}
+async function enter(session){if(!session)return;current=session.user;const {data,error}=await db.rpc('is_admin');window.chamAdmin=!error&&data===true&&current.id==='744935c4-52b0-4f71-b510-169533527800'; if(sessionStorage.getItem('chamLocalUser')!==current.id){sessionStorage.setItem('chamLocalUser',current.id);location.reload();return;}const result=await db.from('profiles').select('full_name,student_code,class_name').eq('id',current.id).maybeSingle();if(result.error||!result.data){msg('Không đọc được hồ sơ: '+(result.error?.message||'Chưa có hồ sơ'));return;}window.chamEmail=current.email;window.chamProfile={name:result.data.full_name||'',code:result.data.student_code||'',className:result.data.class_name||'',phone:current.user_metadata?.profile_phone||'',level:current.user_metadata?.profile_level||'basic'};document.body.classList.toggle('admin-account',window.chamAdmin);el('accountRoleLabel').textContent=window.chamAdmin?'Giáo viên':'Sinh viên';setRole(window.chamAdmin?'teacher':'student');window.chamApplyProfile(window.chamProfile);document.body.classList.add('authenticated');}
+window.chamSaveProfile=async p=>{const {data:u,error:ue}=await db.auth.getUser();if(ue||!u.user||u.user.id!==current?.id)throw new Error('Phiên đăng nhập không hợp lệ');const {data,error}=await db.from('profiles').update({full_name:p.name,student_code:p.code,class_name:p.className}).eq('id',u.user.id).select('full_name').single();if(error)throw error;window.chamProfile={...window.chamProfile,name:p.name,code:p.code,className:p.className};const m=await db.auth.updateUser({data:{profile_phone:p.phone,profile_level:p.level}});if(m.error)throw m.error;window.chamProfile={...p};};
 window.chamLogout=async()=>{const {error}=await db.auth.signOut();if(error){toast(error.message);return;}sessionStorage.removeItem('chamLocalUser');location.reload();};
 el('authForm').onsubmit=async e=>{e.preventDefault();el('authSubmit').disabled=true;try{const email=el('authEmail').value.trim(),password=el('authPass').value;let r;if(mode==='signup')r=await db.auth.signUp({email,password,options:{emailRedirectTo:redirect}});else if(mode==='reset')r=await db.auth.resetPasswordForEmail(email,{redirectTo:redirect});else if(mode==='update')r=await db.auth.updateUser({password});else r=await db.auth.signInWithPassword({email,password});if(r.error)throw r.error;if(mode==='reset')msg('Hãy kiểm tra email để đặt lại mật khẩu.');else if(mode==='signup'&&!r.data.session)msg('Hãy xác nhận email trước khi đăng nhập.');else if(mode==='update'){await db.auth.signOut();change('login');msg('Đã đổi mật khẩu. Hãy đăng nhập lại.');}else await enter(r.data.session);}catch(e){msg(e.message||'Không thể kết nối.');}finally{el('authSubmit').disabled=false;}};
 let recovery=location.hash.includes('type=recovery');db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){recovery=true;document.body.classList.remove('authenticated');change('update');}if(event==='SIGNED_OUT'){document.body.classList.remove('authenticated','admin-account');window.chamAdmin=false;}});const {data,error}=await db.auth.getSession();el('authSubmit').disabled=false;if(recovery)change('update');else if(data?.session)await enter(data.session);else msg(error?.message||'');
