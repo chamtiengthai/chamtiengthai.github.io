@@ -745,17 +745,15 @@ window.chamStopAudio=()=>{stopWord();stop();};
 window.chamPlayWord=(btn,url,thai)=>{
  stopWord();stop();const m=info(url),session={button:btn,audio:null,timer:null,tts:false};wordActive=session;
  const valid=()=>wordActive===session&&btn.isConnected;
- const notify=t=>{if(valid())toast(t);};
  const finish=()=>{if(valid())stopWord();};
- const fail=()=>{if(!valid())return;notify('Không phát trực tiếp được file nghe. Hãy dùng link MP3/M4A trực tiếp hoặc Supabase Storage.');finish();};
+ const notify=t=>{if(valid())toast(t);};
  btn.title='Đang tải âm thanh';btn.setAttribute('aria-busy','true');
- if(!m){if(url){fail();return;}const voice=window.speechSynthesis?.getVoices().find(v=>/^th([-_]|$)/i.test(v.lang));if(!thai||!voice){notify('Chưa có file nghe hoặc giọng đọc tiếng Thái.');finish();return;}const u=new SpeechSynthesisUtterance(thai);u.lang='th-TH';u.voice=voice;u.rate=.82;session.tts=true;u.onend=finish;u.onerror=finish;speechSynthesis.speak(u);return;}
- if(m.kind==='youtube'){fail();return;}
- const audio=new Audio();session.audio=audio;audio.preload='auto';audio.src=m.direct;
- audio.addEventListener('playing',()=>{if(valid()){clearTimeout(session.timer);btn.title='Đang phát · nhấn để nghe lại';btn.removeAttribute('aria-busy');}});
- audio.addEventListener('ended',finish);audio.addEventListener('error',fail);
- session.timer=setTimeout(fail,12000);audio.play().catch(fail);
+ const tts=()=>{if(!valid())return;clearTimeout(session.timer);const synth=window.speechSynthesis;const voice=synth?.getVoices().find(v=>/^th([-_]|$)/i.test(v.lang));if(!thai||!voice){notify('Không phát được file. Thiết bị chưa có giọng tiếng Thái. Hãy dùng link MP3 trực tiếp hoặc Supabase Storage.');finish();return;}notify(url?'File gốc không phát được · đang dùng giọng đọc tiếng Thái của thiết bị.':'Đang dùng giọng đọc tiếng Thái của thiết bị.');const u=new SpeechSynthesisUtterance(thai);u.lang='th-TH';u.voice=voice;u.rate=.82;session.tts=true;u.onend=finish;u.onerror=()=>{notify('Không phát được giọng đọc tiếng Thái.');finish();};synth.speak(u);};
+ const sources=[];if(m&&m.kind==='drive'){const u=new URL(m.direct);const alt=new URL('https://drive.usercontent.google.com/download');alt.searchParams.set('id',u.searchParams.get('id'));alt.searchParams.set('export','download');alt.searchParams.set('confirm','t');if(u.searchParams.has('resourcekey'))alt.searchParams.set('resourcekey',u.searchParams.get('resourcekey'));sources.push(alt.href,m.direct);}else if(m&&m.kind==='direct')sources.push(m.direct);
+ let i=0;function next(){if(!valid())return;clearTimeout(session.timer);const old=session.audio;session.audio=null;if(old){old.pause();old.removeAttribute('src');old.load();}if(i>=sources.length){tts();return;}const audio=new Audio();session.audio=audio;const current=()=>valid()&&session.audio===audio;const fail=()=>{if(current())next();};audio.preload='auto';audio.addEventListener('playing',()=>{if(current()){clearTimeout(session.timer);btn.title='Đang phát · nhấn để nghe lại';btn.removeAttribute('aria-busy');}});audio.addEventListener('ended',()=>{if(current())finish();});audio.addEventListener('error',fail);session.timer=setTimeout(fail,4500);audio.src=sources[i++];audio.play().catch(fail);}
+ next();
 };
+if(window.speechSynthesis)window.speechSynthesis.getVoices();
 new MutationObserver(()=>{if(active&&!active.host.isConnected)stop();if(wordActive&&!wordActive.button.isConnected)stopWord();}).observe(document.body,{childList:true,subtree:true});
 })();
 </script><script id="cham-flashcard-script">
